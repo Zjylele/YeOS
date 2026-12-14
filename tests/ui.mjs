@@ -55,6 +55,9 @@ try {
   }
   p = await page()
   await pic('login')
+  await click('进入桌面')
+  await p.getByRole('alert').waitFor()
+  assert.equal(await p.locator('[aria-label=昵称]').evaluate((el) => el === document.activeElement), true)
   await guest()
   await pic('desk')
   const bar = await p.locator('.win .bar').boundingBox()
@@ -67,6 +70,10 @@ try {
   await title('还原')
   await title('最小化')
   await p.locator('.dock [title="作品集"]').click()
+  await title('显示桌面')
+  assert.equal(await p.locator('.win:visible').count(), 0)
+  await title('恢复窗口')
+  assert.equal(await p.locator('.win:visible').count(), 1)
   await click('小游戏')
   await click('返回作品集')
   await title('退出登录')
@@ -79,20 +86,40 @@ try {
   await p.fill('.editor input', '试验')
   await click('保存')
   await click('试验')
+  const beforeResize = await p.locator('.win.active').boundingBox()
   await click('添加作品')
+  await p.setViewportSize({ width: 667, height: 345 })
+  const saveBox = await p.getByText('保存', { exact: true }).boundingBox()
+  assert.ok(saveBox && saveBox.y + saveBox.height <= 345)
+  await pic('phone-editor')
+  await p.setViewportSize({ width: 1440, height: 900 })
+  assert.deepEqual(await p.locator('.win.active').boundingBox(), beforeResize)
   await p.fill('[placeholder=输入名称]', '测试网页')
+  await title('关闭表单')
+  await click('继续编辑')
+  assert.equal(await p.locator('[placeholder=输入名称]').inputValue(), '测试网页')
   await p.fill('[type=url]', 'https://demo.invalid/')
   await p.locator('.editor select').nth(1).selectOption('frame')
   await p.locator('.editor input[type=checkbox]').check()
   await pic('edit')
   await click('保存')
+  await p.locator('.work').first().waitFor()
+  await title('返回作品集')
+  await p.locator('.catalog .work').first().waitFor()
+  await pic('all-works')
+  await p.locator('.search input').fill('测试')
   await p.locator('.work').first().click()
   const frame = p.frameLocator('iframe')
   await frame.getByText('demo').click()
   await p.locator('.win.active [title=最小化]').click()
   await p.locator('.dock [title=测试网页]').click()
   await frame.getByText('42').waitFor()
+  await title('返回目录')
+  assert.equal(await p.locator('.search input').inputValue(), '测试')
+  await p.locator('.dock [title=测试网页]').click()
+  await frame.getByText('42').waitFor()
   await p.locator('.win.active [title=关闭]').click()
+  await title('清空搜索')
   await title('编辑 测试网页')
   await p.locator('.editor select').nth(2).selectOption('private')
   await click('保存')
@@ -120,6 +147,47 @@ try {
   await click('移除')
   await click('确定移除')
   await p.getByText('这个文件夹还是空的').waitFor()
+  await title('返回作品集')
+  await title('管理分类 试验')
+  await click('移除')
+  await click('确定移除')
+  await p.locator('.editor').waitFor({ state: 'hidden' })
+  const folders = (await (await p.request.get(f.origin + '/api/catalog')).json()).folders
+  const samples = [
+    ['协作白板', '用便签整理讨论，和队友一起画出思路。'],
+    ['像素画板', '用 16 种颜色画一枚自己的桌面图标。'],
+    ['云朵拼图', '移动碎片，拼出完整的天空。'],
+  ]
+  for (const [i, [name, description]] of samples.entries()) {
+    const r = await p.request.post(f.origin + '/api/save', {
+      headers: { Origin: f.origin },
+      data: {
+        folder: folders[i].id,
+        title: name,
+        description,
+        icon: folders[i].icon,
+        url: 'https://demo.invalid/' + i,
+        mode: i === 1 ? 'tab' : 'frame',
+        visibility: 'public',
+        position: i,
+        pinned: i === 0,
+      },
+    })
+    assert.ok(r.ok())
+  }
+  await title('退出登录')
+  await guest()
+  await p.locator('.catalog .work').nth(2).waitFor()
+  await pic('catalog')
+  await p.locator('.dock [title=浏览器]').click()
+  const browserSearch = p.locator('.win.active .search input')
+  await browserSearch.fill('云朵')
+  await browserSearch.press('Enter')
+  await frame.getByText('demo').waitFor()
+  await title('返回目录')
+  assert.equal(await browserSearch.inputValue(), '云朵')
+  await browserSearch.press('Escape')
+  assert.equal(await browserSearch.inputValue(), '')
   await title('退出登录')
   assert.deepEqual(errors, [])
   console.log('PASS desktop, mobile, admin, private catalog, iframe state, logout')

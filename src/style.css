@@ -564,6 +564,17 @@ h1 {
   width: 17px;
   height: 17px;
 }
+.search input::-webkit-search-cancel-button {
+  display: none;
+}
+.search button {
+  height: 100%;
+  width: 32px;
+  margin-right: -8px;
+}
+.search button:hover {
+  color: var(--blue);
+}
 .toolbar .btn,
 .toolbar .small {
   height: 35px;
@@ -630,6 +641,66 @@ h1 {
   font-size: 18px;
   max-width: 100%;
 }
+.folders.compact {
+  margin: 0;
+  padding: 14px 16px 0;
+  gap: 8px;
+}
+.compact .tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  text-align: left;
+  gap: 0 14px;
+  padding: 10px;
+  background: #ffefd1;
+  border: 1px solid #c7ad82;
+  border-bottom-width: 3px;
+  border-radius: 6px;
+}
+.compact .tile:hover {
+  background: #ffe6aa;
+  border-color: #826338;
+}
+.compact .folder-tile:has(.edit) .tile {
+  padding-right: 34px;
+}
+.compact .folder-art {
+  grid-row: 1/3;
+  margin: 0;
+}
+.compact .folder-art .pixel:first-child {
+  width: 44px;
+}
+.compact .tile b {
+  font-size: 15px;
+}
+.compact .edit {
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.catalog-hint {
+  text-align: center;
+  color: #605749;
+  padding: 0 10px 22px;
+  font-size: 14px;
+}
+.list-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 5px;
+  font-size: 14px;
+}
+.list-title:after {
+  content: '';
+  height: 1px;
+  background: #d9c9a9;
+  flex: 1;
+}
+.list article:focus-within {
+  background: #e4efff;
+}
 .edit {
   position: absolute;
   right: 6px;
@@ -649,7 +720,8 @@ h1 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
+  flex-shrink: 0;
   gap: 15px;
   min-height: 100%;
   padding: 10px;
@@ -836,12 +908,28 @@ iframe {
   flex-direction: column;
 }
 .editor form {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+}
+.editor .bar {
+  flex: none;
+}
+.editor-fields {
   overflow: auto;
-  padding: 18px 22px;
+  padding: 16px 22px;
   display: flex;
   flex-flow: column;
   gap: 12px;
   font-size: 14px;
+}
+.editor-fields > * {
+  flex-shrink: 0;
+}
+.editor .error {
+  padding: 6px 22px;
+  background: #ffe3d7;
 }
 .editor label {
   display: flex;
@@ -881,6 +969,9 @@ iframe {
 }
 .editor footer {
   justify-content: flex-end;
+  padding: 10px 22px 13px;
+  border-top: 1px solid #c7ad82;
+  flex: none;
 }
 .danger {
   margin-right: auto;
@@ -915,6 +1006,18 @@ iframe {
   }
 }
 @container (max-width:540px) {
+  .folders.compact {
+    grid-template-columns: 1fr 1fr;
+    padding: 8px;
+    gap: 4px;
+  }
+  .compact .tile {
+    padding: 7px;
+    gap: 0 8px;
+  }
+  .compact .folder-art .pixel:first-child {
+    width: 32px;
+  }
   .folders {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -961,6 +1064,54 @@ iframe {
   }
 }
 @media (max-height: 640px), (max-width: 900px), (pointer: coarse) {
+  .editor {
+    width: min(650px, 96vw);
+    max-height: 97dvh;
+  }
+  .editor-fields {
+    padding: 10px 16px;
+    gap: 10px;
+  }
+  .editor footer {
+    padding: 6px 16px 9px;
+  }
+  .editor footer button {
+    min-height: 40px;
+  }
+  .editor input,
+  .editor select,
+  .search input {
+    font-size: 16px;
+  }
+  .editor .bar .wbtn {
+    width: 36px;
+    height: 32px;
+  }
+  .folders.compact {
+    padding: 7px 10px 0;
+  }
+  .compact .tile {
+    padding: 5px 10px;
+  }
+  .compact .folder-art .pixel:first-child {
+    width: 34px;
+  }
+  .compact .tile:has(+ .edit) {
+    padding-right: 36px;
+  }
+  .catalog .list {
+    padding: 4px 9px;
+  }
+  .list-title {
+    padding: 3px;
+  }
+  .catalog .work {
+    padding: 4px 0;
+  }
+  .catalog-hint {
+    padding: 4px;
+    font-size: 13px;
+  }
   :root {
     --bar: 35px;
     --dock: 65px;

@@ -26,7 +26,11 @@ const style = computed(() => ({
   zIndex: props.z,
 }))
 const clamp = (v: number, limit: number) => Math.min(Math.max(v, 0), Math.max(limit, 0))
+const singleWindow = matchMedia('(max-height: 640px), (max-width: 900px), (pointer: coarse)')
+let positioned = false
 function fit(center = false) {
+  // Leave the desktop geometry intact while CSS fills the touch viewport.
+  if (singleWindow.matches) return
   const parent = el.value!.parentElement!
   const width = parent.clientWidth,
     height = parent.clientHeight
@@ -34,8 +38,9 @@ function fit(center = false) {
   w.value = Math.min(w.value, width - 10)
   h.value = Math.min(h.value, height - 10)
   const n = (props.offset % 5) * 19
-  x.value = clamp(center ? (width - w.value) / 2 + n : x.value, width - w.value)
-  y.value = clamp(center ? (height - h.value) / 2 + n : y.value, height - h.value)
+  x.value = clamp(center || !positioned ? (width - w.value) / 2 + n : x.value, width - w.value)
+  y.value = clamp(center || !positioned ? (height - h.value) / 2 + n : y.value, height - h.value)
+  positioned = true
 }
 const ro = new ResizeObserver(() => fit())
 onMounted(() => {
@@ -44,7 +49,8 @@ onMounted(() => {
 })
 onBeforeUnmount(() => ro.disconnect())
 function move(e: PointerEvent, resize = false) {
-  if (max.value || e.button !== 0 || (e.target as HTMLElement).closest('button')) return
+  if (singleWindow.matches || max.value || e.button !== 0 || (e.target as HTMLElement).closest('button'))
+    return
   const grip = e.currentTarget as HTMLElement
   const parent = el.value!.parentElement!
   grip.setPointerCapture(e.pointerId)

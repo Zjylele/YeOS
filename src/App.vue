@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch, defineAsyncComponent } from 'vue'
+import { ref, onMounted, watch, nextTick, defineAsyncComponent } from 'vue'
 import {
   Sun,
   Moon,
@@ -18,6 +18,11 @@ import {
 import Pixel from './Pixel.vue'
 import { api, message, type User } from './api'
 const Desktop = defineAsyncComponent(() => import('./Desktop.vue'))
+const inputs = ref<HTMLElement>()
+const editing = ref(false)
+function focusFirst() {
+  inputs.value?.querySelector('input')?.focus()
+}
 const user = ref<User | null>(null),
   setup = ref(false),
   admin = ref(false),
@@ -29,6 +34,7 @@ const user = ref<User | null>(null),
   password = ref(''),
   code = ref(''),
   hint = ref(false)
+watch(user, () => (editing.value = false))
 const night = ref(localStorage.night === 'true'),
   still = ref(localStorage.still === 'true'),
   online = ref(navigator.onLine)
@@ -60,6 +66,7 @@ function mode(next: boolean) {
   password.value = ''
   code.value = ''
   error.value = ''
+  if (!user.value) nextTick(focusFirst)
 }
 async function restore() {
   try {
@@ -71,7 +78,10 @@ async function restore() {
     error.value = message(e)
   }
 }
-onMounted(restore)
+onMounted(async () => {
+  await restore()
+  if (matchMedia('(pointer: fine)').matches && document.activeElement === document.body) focusFirst()
+})
 window.addEventListener('expired', () => {
   user.value = null
   mode(false)
@@ -93,6 +103,9 @@ async function login() {
   }
   if (!(admin.value ? account.value : nickname.value).trim()) {
     error.value = admin.value ? '请输入账号' : '请先输入昵称'
+    inputs.value
+      ?.querySelector<HTMLInputElement>(admin.value ? '[name="account"]' : '[name="nickname"]')
+      ?.focus()
     return
   }
   busy.value = true
@@ -127,7 +140,7 @@ async function logout() {
 <template>
   <main :class="{ night, still }">
     <div class="wallpaper"></div>
-    <header class="system">
+    <header class="system" :inert="editing">
       <div class="brand"><img src="/mark.svg" alt="" /> YeOS</div>
       <aside>
         <button @click="night = !night" :title="night ? '切换晴天' : '切换夜景'">
@@ -147,7 +160,9 @@ async function logout() {
       <div class="box login">
         <div class="bar">
           <div>
-            <KeyRound />{{ hint ? '登录帮助' : admin ? (setup ? '初始化管理员' : '管理员登录') : '用户登录' }}
+            <KeyRound v-if="admin" /><UserRound v-else />{{
+              hint ? '登录帮助' : admin ? (setup ? '初始化管理员' : '管理员登录') : '游客登录'
+            }}
           </div>
           <button class="wbtn" @click="hint = !hint" :title="hint ? '返回' : '登录帮助'">
             {{ hint ? '×' : '?' }}
@@ -163,7 +178,7 @@ async function logout() {
               </p>
             </div>
           </div>
-          <div class="inputs">
+          <div class="inputs" ref="inputs" @input="error = ''">
             <template v-if="admin">
               <label class="field" v-if="setup"
                 ><ShieldCheck /><input
@@ -176,6 +191,7 @@ async function logout() {
               <label class="field"
                 ><UserRound /><input
                   v-model="account"
+                  name="account"
                   maxlength="32"
                   aria-label="管理员账号"
                   placeholder="管理员账号"
@@ -198,10 +214,11 @@ async function logout() {
             <label v-else class="field"
               ><UserRound /><input
                 aria-label="昵称"
+                name="nickname"
                 v-model="nickname"
                 maxlength="20"
                 autocomplete="nickname"
-                placeholder="请输入你的昵称"
+                placeholder="输入昵称即可参观，无需注册"
             /></label>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
             <button class="btn primary enter" :disabled="busy">
@@ -237,6 +254,7 @@ async function logout() {
       v-model:still="still"
       @logout="logout"
       @reset="restore"
+      @editing="editing = $event"
     />
     <div v-if="!online" class="offline"><TriangleAlert /> 网络已断开</div>
     <div class="rotate">
