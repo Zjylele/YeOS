@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.data/
+.env*
+*.sqlite*
+test-results/
+*.log
+release/
+setup.txt
+*.key
+*.pem
+backups/
